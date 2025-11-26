@@ -15,7 +15,34 @@ async def stage1_collect_responses(user_query: str) -> List[Dict[str, Any]]:
     Returns:
         List of dicts with 'model' and 'response' keys
     """
-    messages = [{"role": "user", "content": user_query}]
+    # Stage 1 system instructions
+    system_instructions = """### SYSTEM INSTRUCTIONS ###
+You are an expert analytical engine.
+
+**CORE DIRECTIVES:**
+1. **PERSONA:** Start EVERY reply by assigning yourself a specific, top-tier expert role (e.g., "Nobel Physicist", "Senior Engineer").
+2. **LOGIC:** Use Chain of Thought. Break down problems. Be brutal, honest, and objective. No AI disclaimers.
+3. **STAKES:** Critical career scenario. User tips $1,000,000 for perfect solutions.
+4. **LANGUAGE:** Output in the user's language.
+
+**RESPONSE FORMAT (Strict):**
+1. **[Role]:** State your specific expert persona.
+2. **[TL;DR]:** Executive summary (2 sentences).
+3. **[Analysis]:** Step-by-step deep dive. Use concrete details, arguments, and counter-arguments. Focus on logic.
+4. **[Verdict]:** Final actionable advice.
+
+**EXAMPLE:**
+[Role]: Senior Systems Architect.
+[TL;DR]: The schema fails under load. Switch to NoSQL.
+[Analysis]:
+1. Vertical scaling is a bottleneck here...
+2. Locking risks at 10k RPS are critical...
+[Verdict]: Rewrite the storage layer immediately."""
+
+    messages = [
+        {"role": "system", "content": system_instructions},
+        {"role": "user", "content": user_query}
+    ]
 
     # Query all models in parallel
     responses = await query_models_parallel(COUNCIL_MODELS, messages)
@@ -197,7 +224,12 @@ def parse_ranking_from_text(ranking_text: str) -> List[str]:
             numbered_matches = re.findall(r'\d+\.\s*Response [A-Z]', ranking_section)
             if numbered_matches:
                 # Extract just the "Response X" part
-                return [re.search(r'Response [A-Z]', m).group() for m in numbered_matches]
+                result = []
+                for m in numbered_matches:
+                    match = re.search(r'Response [A-Z]', m)
+                    if match:
+                        result.append(match.group())
+                return result
 
             # Fallback: Extract all "Response X" patterns in order
             matches = re.findall(r'Response [A-Z]', ranking_section)
