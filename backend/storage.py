@@ -2,6 +2,7 @@
 
 import json
 import os
+import uuid
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 from pathlib import Path
@@ -13,8 +14,17 @@ def ensure_data_dir():
     Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
 
 
+def validate_conversation_id(conversation_id: str):
+    """Validate that conversation_id is a valid UUID."""
+    try:
+        uuid.UUID(conversation_id)
+    except ValueError:
+        raise ValueError("Invalid conversation ID")
+
+
 def get_conversation_path(conversation_id: str) -> str:
     """Get the file path for a conversation."""
+    validate_conversation_id(conversation_id)
     return os.path.join(DATA_DIR, f"{conversation_id}.json")
 
 
